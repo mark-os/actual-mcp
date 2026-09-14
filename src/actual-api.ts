@@ -10,7 +10,7 @@ import {
 import type { Handlers } from '@actual-app/core/types/handlers';
 import { ImportTransactionEntity } from '@actual-app/core/types/models/import-transaction';
 import { getActualConnection } from './integrations/actual/connection.js';
-import { BudgetMonth, TransactionData, UpdateTransactionData } from './types.js';
+import { AqlQuerySpec, BudgetMonth, TransactionData, UpdateTransactionData } from './types.js';
 
 /**
  * Ensures the shared Actual connection is ready.
@@ -241,6 +241,39 @@ async function query<T>(tableName: string): Promise<T[]> {
   return getActualConnection().run(async (actualLib) => {
     const result = (await api.aqlQuery(actualLib.q(tableName).select('*'))) as { data: T[] };
     return result.data ?? [];
+  });
+}
+
+/**
+ * Runs an arbitrary ActualQL query built from a declarative spec.
+ *
+ * Every clause is optional except `table`. When neither `select` nor
+ * `calculate` is given, all columns are selected.
+ *
+ * @param spec - Declarative ActualQL query description
+ * @returns The raw result from `aqlQuery` (`{ data, dependencies }`)
+ */
+export async function runAqlQuery(spec: AqlQuerySpec): Promise<unknown> {
+  return getActualConnection().run((actualLib) => {
+    let query = actualLib.q(spec.table);
+
+    if (spec.options) query = query.options(spec.options);
+    if (spec.filter) query = query.filter(spec.filter);
+
+    if (spec.select) {
+      query = query.select(spec.select);
+    } else if (!spec.calculate) {
+      // Reason: aqlQuery rejects a query with no select/calculate clause.
+      query = query.select('*');
+    }
+
+    if (spec.groupBy) query = query.groupBy(spec.groupBy);
+    if (spec.orderBy) query = query.orderBy(spec.orderBy);
+    if (spec.calculate) query = query.calculate(spec.calculate);
+    if (spec.limit !== undefined) query = query.limit(spec.limit);
+    if (spec.offset !== undefined) query = query.offset(spec.offset);
+
+    return api.aqlQuery(query);
   });
 }
 

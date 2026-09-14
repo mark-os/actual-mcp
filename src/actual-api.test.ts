@@ -8,10 +8,18 @@ vi.mock('@actual-app/api', () => ({
   shutdown: vi.fn(),
   getAccounts: vi.fn(),
   getAccountBalance: vi.fn(),
+  aqlQuery: vi.fn(),
 }));
 
 import * as api from '@actual-app/api';
-import { getAccounts, getAccountBalance, getReports, initActualApi, shutdownActualApi } from './actual-api.js';
+import {
+  getAccounts,
+  getAccountBalance,
+  getReports,
+  initActualApi,
+  runAqlQuery,
+  shutdownActualApi,
+} from './actual-api.js';
 import { getActualConnection, resetActualConnectionForTests } from './integrations/actual/connection.js';
 
 describe('initActualApi syncing', () => {
@@ -127,5 +135,46 @@ describe('actual-api wrappers delegate through the connection', () => {
 
     expect(run).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith('report/get', undefined);
+  });
+
+  it('runAqlQuery builds the query from the spec and defaults to select *', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const builder: Record<string, unknown> = {};
+    for (const method of ['options', 'filter', 'select', 'groupBy', 'orderBy', 'calculate', 'limit', 'offset']) {
+      builder[method] = vi.fn((arg: unknown) => {
+        calls.push([method, arg]);
+        return builder;
+      });
+    }
+    const q = vi.fn().mockReturnValue(builder);
+    vi.mocked(api.init).mockResolvedValue({ q } as never);
+    vi.mocked(api.aqlQuery).mockResolvedValue({ data: [{ id: 't1' }] } as never);
+
+    await expect(
+      runAqlQuery({ table: 'transactions', filter: { amount: { $lt: 0 } }, orderBy: { date: 'desc' }, limit: 5 })
+    ).resolves.toEqual({ data: [{ id: 't1' }] });
+
+    expect(q).toHaveBeenCalledWith('transactions');
+    expect(calls).toEqual([
+      ['filter', { amount: { $lt: 0 } }],
+      ['select', '*'],
+      ['orderBy', { date: 'desc' }],
+      ['limit', 5],
+    ]);
+    expect(api.aqlQuery).toHaveBeenCalledWith(builder);
+  });
+
+  it('runAqlQuery does not add select * when calculate is given', async () => {
+    const builder: Record<string, unknown> = {};
+    for (const method of ['options', 'filter', 'select', 'groupBy', 'orderBy', 'calculate', 'limit', 'offset']) {
+      builder[method] = vi.fn().mockReturnValue(builder);
+    }
+    vi.mocked(api.init).mockResolvedValue({ q: vi.fn().mockReturnValue(builder) } as never);
+    vi.mocked(api.aqlQuery).mockResolvedValue({ data: 42 } as never);
+
+    await expect(runAqlQuery({ table: 'transactions', calculate: { $count: '*' } })).resolves.toEqual({ data: 42 });
+
+    expect(builder.select).not.toHaveBeenCalled();
+    expect(builder.calculate).toHaveBeenCalledWith({ $count: '*' });
   });
 });

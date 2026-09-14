@@ -23,6 +23,7 @@ The Actual Budget MCP Server allows you to interact with your personal financial
 - **`update-transaction`** - Update an existing transaction with new category, payee, notes, or amount
 - **`get-accounts`** - Retrieve a list of all accounts with their current balance and ID
 - **`balance-history`** - View account balance changes over time
+- **`run-query`** - Run an arbitrary ActualQL query (filters, joins, aggregations, any table) and get raw rows or a single aggregate value back. Amounts are integer cents
 
 #### Reporting & Analytics
 
@@ -295,6 +296,7 @@ Once connected, you can ask Claude questions like:
 - "What custom reports do I have?"
 - "Add a net worth widget to my Spending Plan dashboard"
 - "Rearrange my dashboard so the cash flow card is full width at the top"
+- "Query the transactions table for everything at Costco over $100 since March, sorted by amount"
 
 ## Usage with Codex CLI
 

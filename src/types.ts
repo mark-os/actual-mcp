@@ -414,3 +414,19 @@ export interface BudgetMonth {
   totalBalance: number;
   categoryGroups: BudgetMonthGroup[];
 }
+
+/** A single ActualQL expression object, e.g. `{ amount: { $lt: 0 } }` or `{ total: { $sum: '$amount' } }`. */
+export type AqlExpression = Record<string, unknown>;
+
+/** Declarative description of an ActualQL query, consumed by `runAqlQuery`. */
+export interface AqlQuerySpec {
+  table: string;
+  filter?: AqlExpression;
+  select?: Array<AqlExpression | string> | AqlExpression | string;
+  calculate?: AqlExpression | string;
+  groupBy?: Array<AqlExpression | string> | AqlExpression | string;
+  orderBy?: Array<AqlExpression | string> | AqlExpression | string;
+  limit?: number;
+  offset?: number;
+  options?: Record<string, unknown>;
+}
