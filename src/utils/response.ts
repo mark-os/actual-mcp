@@ -3,6 +3,37 @@
 // ----------------------------
 
 import { CallToolResult, TextContent } from '@modelcontextprotocol/sdk/types.js';
+import { encode } from '@toon-format/toon';
+
+/**
+ * Output format for structured tool results.
+ * - `json` (default): `JSON.stringify`
+ * - `toon`: Token-Oriented Object Notation, a compact tabular encoding that
+ *   uses far fewer tokens than JSON for arrays of uniform objects.
+ *
+ * Selected with the `OUTPUT_FORMAT` environment variable.
+ */
+export type OutputFormat = 'json' | 'toon';
+
+/**
+ * Resolves the configured output format, defaulting to JSON.
+ * @returns The output format to use for structured results
+ */
+export function getOutputFormat(): OutputFormat {
+  return process.env.OUTPUT_FORMAT?.toLowerCase() === 'toon' ? 'toon' : 'json';
+}
+
+/**
+ * Serialize structured data in the configured output format.
+ * @param data - Any JSON-serializable value
+ * @returns The encoded text
+ */
+export function serialize<T>(data: T): string {
+  if (getOutputFormat() === 'toon') {
+    return encode(data);
+  }
+  return JSON.stringify(data);
+}
 
 /**
  * Standard MCP content item types (derived from CallToolResult to stay in sync with SDK)
@@ -51,7 +82,7 @@ export function successWithJson<T>(data: T): CallToolResult {
     content: [
       {
         type: 'text',
-        text: JSON.stringify(data),
+        text: serialize(data),
       },
     ],
   };
