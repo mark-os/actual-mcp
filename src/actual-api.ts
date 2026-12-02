@@ -127,14 +127,14 @@ export function mergePayees(targetId: string, mergeIds: string[]): Promise<void>
  * Creates a transaction rule and returns the resulting entity.
  */
 export function createRule(args: Record<string, unknown>): Promise<RuleEntity> {
-  return getActualConnection().run(() => api.createRule(args as unknown as Omit<RuleEntity, 'id'>));
+  return getActualConnection().run(() => api.createRule(args as unknown as Parameters<typeof api.createRule>[0]));
 }
 
 /**
  * Updates an existing transaction rule.
  */
 export function updateRule(args: Record<string, unknown>): Promise<RuleEntity> {
-  return getActualConnection().run(() => api.updateRule(args as unknown as RuleEntity));
+  return getActualConnection().run(() => api.updateRule(args as unknown as Parameters<typeof api.updateRule>[0]));
 }
 
 /**
